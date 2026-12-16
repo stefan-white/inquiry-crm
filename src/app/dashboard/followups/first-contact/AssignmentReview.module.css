@@ -1,0 +1,51 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  margin: 12px 0;
+}
+.layout > form { margin: 0; max-width: none; min-width: 0; }
+.layout textarea { line-height: 1.55; resize: vertical; }
+.panel {
+  min-width: 0;
+  padding: 14px 17px;
+  border: 1px solid #ded7e7;
+  background: #fff;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.heading, .pending { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+.heading strong, .facts b { color: #422874; font-weight: 650; }
+.heading strong { font-size: 15px; }
+.priority { color: #422874; background: #f1ecfa; padding: 2px 9px; font-size: 12px; font-weight: 600; border-radius: 5px; }
+.priority[data-level="优先跟进"], .priority[data-level="先核实"] { background: #fff3d9; color: #874900; }
+.priority[data-level="非采购"] { background: #eef0f6; color: #55566d; }
+.panel button {
+  border: 1px solid #b9a9d1;
+  border-radius: 6px;
+  color: #422874;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 10px;
+  margin-left: auto;
+  cursor: pointer;
+}
+.panel button:hover { background: #f6f2fd; }
+.panel button:focus-visible { outline: 3px solid #ee9000; outline-offset: 2px; }
+.action { margin: 10px 0 12px; border-left: 3px solid #ee9000; padding-left: 10px; font-weight: 550; }
+.panel dl.facts { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 7px 14px; }
+.panel .facts dt { font-size: 13px; font-weight: 500; color: #6a647b; }
+.panel .facts dd { margin: 0; }
+.panel details, .pending { margin-top: 10px; }
+.panel summary { cursor: pointer; }
+.panel blockquote { padding: 7px 12px; background: #faf9fc; margin: 6px 0; }
+@container (min-width: 780px) {
+  .layout { grid-template-columns: minmax(295px, 0.88fr) minmax(0, 1.12fr); gap: 20px; }
+}
+@container (max-width: 779px) {
+  .panel { grid-row: 1; padding: 12px; }
+  .layout button { min-height: 40px; }
+}

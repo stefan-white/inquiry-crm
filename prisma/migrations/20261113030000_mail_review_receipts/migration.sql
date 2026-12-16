@@ -1,0 +1,6 @@
+ALTER TABLE mail_triage ADD form_key CHAR(64) NULL;
+CREATE TABLE mail_reply_receipts (
+ message_id BIGINT UNSIGNED PRIMARY KEY, archive_id BIGINT UNSIGNED NOT NULL, user_id BIGINT UNSIGNED NOT NULL,
+ source_box BIGINT UNSIGNED NOT NULL, source_generation INT UNSIGNED NOT NULL,
+ reason VARCHAR(100) NOT NULL
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

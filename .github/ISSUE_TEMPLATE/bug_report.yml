@@ -1,0 +1,35 @@
+name: 缺陷报告
+description: 使用虚构数据说明可复现的问题；漏洞请使用私密安全报告渠道。
+body:
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 提交前检查
+      options:
+        - label: 此报告不包含密钥、真实客户资料、真实邮件、业务截图或漏洞利用细节。
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本与环境
+      description: 提交号、操作系统、Node 版本及浏览器。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 使用 example.invalid 联系人；注明管理员或业务用户角色。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期与实际行为
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 已脱敏的验证结果
+      description: 只提供虚构数据下的错误或测试结果；不要上传 HAR 或数据库。

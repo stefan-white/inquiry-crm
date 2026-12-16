@@ -1,0 +1,15 @@
+ALTER TABLE `leads`
+  ADD COLUMN `ai_review_status` VARCHAR(16) NOT NULL DEFAULT 'pending' AFTER `remark`,
+  ADD COLUMN `ai_quality_score` TINYINT UNSIGNED NULL AFTER `ai_review_status`,
+  ADD COLUMN `ai_verdict` VARCHAR(24) NULL AFTER `ai_quality_score`,
+  ADD COLUMN `ai_suggested_action` VARCHAR(32) NULL AFTER `ai_verdict`,
+  ADD COLUMN `ai_duplicate_group_key` VARCHAR(128) NULL AFTER `ai_suggested_action`,
+  ADD COLUMN `ai_reject_reason` TEXT NULL AFTER `ai_duplicate_group_key`,
+  ADD COLUMN `ai_review_summary` TEXT NULL AFTER `ai_reject_reason`,
+  ADD COLUMN `ai_review_provider` VARCHAR(32) NULL AFTER `ai_review_summary`,
+  ADD COLUMN `ai_review_model` VARCHAR(64) NULL AFTER `ai_review_provider`,
+  ADD COLUMN `ai_review_raw` JSON NULL AFTER `ai_review_model`,
+  ADD COLUMN `ai_reviewed_at` DATETIME(3) NULL AFTER `ai_review_raw`,
+  ADD INDEX `idx_lead_ai_review_status` (`ai_review_status`),
+  ADD INDEX `idx_lead_ai_verdict` (`ai_verdict`),
+  ADD INDEX `idx_lead_ai_duplicate_group` (`ai_duplicate_group_key`);

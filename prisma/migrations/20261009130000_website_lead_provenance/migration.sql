@@ -1,0 +1,38 @@
+CREATE TABLE `website_lead_sources` (
+ `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+ `owner_id` BIGINT UNSIGNED NOT NULL,
+ `site_key` VARCHAR(64) NOT NULL,
+ `external_lead_id` CHAR(36) NOT NULL,
+ `lead_id` BIGINT UNSIGNED NOT NULL,
+ `source` VARCHAR(64) NOT NULL,
+ `page_url` VARCHAR(2048) NULL,
+ `domain` VARCHAR(253) NULL,
+ `utm` JSON NULL,
+ `product_id` VARCHAR(128) NULL,
+ `case_id` VARCHAR(128) NULL,
+ `payload_hash` CHAR(64) NULL,
+ `provenance` VARCHAR(32) NOT NULL DEFAULT 'submitted',
+ `qualification_version` INTEGER UNSIGNED NOT NULL DEFAULT 0,
+ `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+ `updated_at` DATETIME(3) NOT NULL,
+ PRIMARY KEY (`id`),
+ UNIQUE KEY `uk_website_source_lead` (`lead_id`),
+ UNIQUE KEY `uk_website_source_identity` (`owner_id`,`site_key`,`external_lead_id`),
+ KEY `idx_website_source_feed` (`owner_id`,`updated_at`,`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+CREATE TABLE `website_lead_qualifications` (
+ `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+ `source_id` BIGINT UNSIGNED NOT NULL,
+ `version` INTEGER UNSIGNED NOT NULL,
+ `operation_key` VARCHAR(160) NOT NULL,
+ `payload_hash` CHAR(64) NOT NULL,
+ `outcome` VARCHAR(24) NOT NULL,
+ `reason` VARCHAR(1000) NOT NULL,
+ `reviewer_id` BIGINT UNSIGNED NOT NULL,
+ `reviewed_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+ `attribution_status` VARCHAR(24) NOT NULL,
+ `attribution_evidence` VARCHAR(1000) NULL,
+ PRIMARY KEY (`id`),
+ UNIQUE KEY `uk_website_qualification_version` (`source_id`,`version`),
+ UNIQUE KEY `uk_website_qualification_operation` (`source_id`,`operation_key`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;

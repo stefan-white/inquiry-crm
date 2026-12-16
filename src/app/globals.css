@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+:root {
+  --crm-page: #f5f2f9;
+  --crm-surface: rgba(255, 255, 255, 0.94);
+  --crm-panel: #ffffff;
+  --crm-ink: #1b1627;
+  --crm-muted: #665c76;
+  --crm-line: rgba(66, 40, 116, 0.12);
+  --crm-brand: #422874;
+  --crm-brand-rgb: 66 40 116;
+  --crm-brand-strong: #2f1b55;
+  --crm-brand-soft: #ece6f5;
+  --crm-accent: #EE9000;
+  --crm-accent-rgb: 238 144 0;
+  --crm-accent-soft: #fff4e2;
+  --crm-shadow: 0 24px 80px rgba(66, 40, 116, 0.14);
+}
+
+@theme inline {
+  --color-background: var(--crm-page);
+  --color-foreground: var(--crm-ink);
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top right, rgba(var(--crm-accent-rgb), 0.14), transparent 28%),
+    radial-gradient(circle at left center, rgba(var(--crm-brand-rgb), 0.12), transparent 32%),
+    linear-gradient(180deg, #fdfcff 0%, #f0edf6 100%);
+  color: var(--crm-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: rgba(var(--crm-accent-rgb), 0.22);
+  color: var(--crm-brand-strong);
+}
+
+a {
+  color: inherit;
+}
+
+.crm-shell {
+  position: relative;
+}
+
+.crm-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(var(--crm-brand-rgb), 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--crm-brand-rgb), 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent 92%);
+}
+
+.ant-btn-primary {
+  background: var(--crm-brand);
+  border-color: var(--crm-brand);
+}
+
+.ant-btn-primary:not(:disabled):not(.ant-btn-disabled):hover {
+  background: var(--crm-brand-strong);
+  border-color: var(--crm-brand-strong);
+}
+
+.ant-menu-dark .ant-menu-item-selected,
+.ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  background-color: var(--crm-accent) !important;
+}
+
+.ant-menu-dark .ant-menu-item:hover,
+.ant-menu-dark .ant-menu-submenu-title:hover {
+  background-color: rgba(var(--crm-accent-rgb), 0.18) !important;
+}

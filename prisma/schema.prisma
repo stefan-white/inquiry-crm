@@ -1,0 +1,1183 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model ProcurementProject {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  customerId BigInt   @map("customer_id") @db.UnsignedBigInt
+  title      String   @db.VarChar(140)
+  locations  Json
+  locationsReviewedAt DateTime? @map("locations_reviewed_at") @db.DateTime(3)
+  createdBy  BigInt   @map("created_by") @db.UnsignedBigInt
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict, map: "fk_procurement_project_customer")
+  matters    SalesMatter[]
+  sale       ProcurementProjectSale?
+
+  @@unique([id, customerId], map: "uk_project_customer_identity")
+  @@index([customerId, id], map: "idx_project_customer")
+  @@map("procurement_projects")
+}
+
+model ProcurementProjectSale {
+  projectId   BigInt   @id @map("project_id") @db.UnsignedBigInt
+  source      String   @db.VarChar(24)
+  reference   String   @db.VarChar(500)
+  concludedAt DateTime @map("concluded_at") @db.DateTime(3)
+  confirmedBy BigInt   @map("confirmed_by") @db.UnsignedBigInt
+  confirmedAt DateTime @default(now()) @map("confirmed_at") @db.DateTime(3)
+  project     ProcurementProject @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_procurement_sale_project")
+
+  @@map("procurement_project_sales")
+}
+
+model SalesMatter {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  customerId     BigInt?   @map("customer_id") @db.UnsignedBigInt
+  projectId      BigInt?   @map("project_id") @db.UnsignedBigInt
+  sourceLeadId   BigInt?   @unique @map("source_lead_id") @db.UnsignedBigInt
+  intakeKey      String?   @unique @map("intake_key") @db.Char(64)
+  counterparty   String?   @db.VarChar(140)
+  contactEmail   String?   @map("contact_email") @db.VarChar(128)
+  legacyTaskId   BigInt?   @unique @map("legacy_task_id") @db.UnsignedBigInt
+  legacyFollowActivityId BigInt? @map("legacy_follow_activity_id") @db.UnsignedBigInt
+  title          String    @db.VarChar(140)
+  summary        String    @db.VarChar(1000)
+  receivedAt     DateTime  @map("received_at") @db.DateTime(3)
+  assigneeId     BigInt    @map("assignee_id") @db.UnsignedBigInt
+  acceptedAt     DateTime? @map("accepted_at") @db.DateTime(3)
+  firstContactAt DateTime? @map("first_contact_at") @db.DateTime(3)
+  proposedId     BigInt?   @map("proposed_id") @db.UnsignedBigInt
+  transferReason String?   @map("transfer_reason") @db.VarChar(500)
+  revision       Int       @default(0) @db.UnsignedInt
+  activities     SalesMatterActivity[]
+  actions        SalesMatterAction[]
+  legacyTask     FirstContactTask? @relation(fields: [legacyTaskId], references: [id], onDelete: Restrict)
+  project        ProcurementProject? @relation(fields: [projectId, customerId], references: [id, customerId], onDelete: Restrict, map: "fk_sales_matter_project")
+
+  @@index([customerId])
+  @@index([projectId, customerId], map: "idx_sales_matter_project")
+  @@index([assigneeId])
+  @@index([proposedId])
+  @@map("sales_matters")
+}
+
+model SalesMatterActivity {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  matterId    BigInt   @map("matter_id") @db.UnsignedBigInt
+  actorId     BigInt   @map("actor_id") @db.UnsignedBigInt
+  kind        String   @db.VarChar(24)
+  occurredAt  DateTime @map("occurred_at") @db.DateTime(3)
+  recordedAt  DateTime @default(now()) @map("recorded_at") @db.DateTime(3)
+  channel     String?  @db.VarChar(24)
+  note        String   @db.VarChar(1000)
+  evidence    String?  @db.VarChar(500)
+  deliveryEvidenceKey String? @map("delivery_evidence_key") @db.Char(64)
+  deliveryFile String? @map("delivery_file") @db.VarChar(255)
+  mailFeedbackKey String? @map("mail_feedback_key") @db.Char(64)
+  feedbackDeliveryKey String? @map("feedback_delivery_key") @db.Char(64)
+  previousCustomerId BigInt? @map("previous_customer_id") @db.UnsignedBigInt
+  nextCustomerId     BigInt? @map("next_customer_id") @db.UnsignedBigInt
+  matter      SalesMatter @relation(fields: [matterId], references: [id], onDelete: Restrict)
+  completed   SalesMatterAction[]
+
+  @@index([matterId, occurredAt, id])
+  @@unique([matterId, deliveryEvidenceKey], map: "uk_matter_delivery_evidence")
+  @@unique([matterId, mailFeedbackKey], map: "uk_matter_feedback_evidence")
+  @@map("sales_matter_activities")
+}
+
+model SalesMatterAction {
+  id                 BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  matterId           BigInt   @map("matter_id") @db.UnsignedBigInt
+  responsibleId      BigInt?  @map("responsible_id") @db.UnsignedBigInt
+  kind               String   @db.VarChar(24)
+  title              String   @db.VarChar(140)
+  waitFor            String   @map("wait_for") @db.VarChar(24)
+  dueAt              DateTime @map("due_at") @db.DateTime(3)
+  originalDueAt      DateTime @map("original_due_at") @db.DateTime(3)
+  openedAt           DateTime? @map("opened_at") @db.DateTime(3)
+  commitmentEvidence String?  @map("commitment_evidence") @db.VarChar(500)
+  mailEvidenceKey     String?  @map("mail_evidence_key") @db.Char(64)
+  completedById      BigInt?  @map("completed_by_id") @db.UnsignedBigInt
+  matter             SalesMatter @relation(fields: [matterId], references: [id], onDelete: Restrict)
+  completedBy        SalesMatterActivity? @relation(fields: [completedById], references: [id], onDelete: Restrict)
+
+  @@index([matterId, completedById, dueAt])
+  @@unique([matterId, mailEvidenceKey], map: "uk_matter_action_mail_evidence")
+  @@map("sales_matter_actions")
+}
+
+model WebsiteLeadSource {
+  id                   BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  ownerId              BigInt   @map("owner_id") @db.UnsignedBigInt
+  siteKey              String   @map("site_key") @db.VarChar(64)
+  externalLeadId       String   @map("external_lead_id") @db.Char(36)
+  leadId               BigInt   @unique(map: "uk_website_source_lead") @map("lead_id") @db.UnsignedBigInt
+  source               String   @db.VarChar(64)
+  pageUrl              String?  @map("page_url") @db.VarChar(2048)
+  domain               String?  @db.VarChar(253)
+  utm                  Json?
+  productId            String?  @map("product_id") @db.VarChar(128)
+  caseId               String?  @map("case_id") @db.VarChar(128)
+  payloadHash          String?  @map("payload_hash") @db.Char(64)
+  provenance           String   @default("submitted") @db.VarChar(32)
+  qualificationVersion Int      @default(0) @map("qualification_version") @db.UnsignedInt
+  createdAt            DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([ownerId, siteKey, externalLeadId], map: "uk_website_source_identity")
+  @@index([ownerId, updatedAt, id], map: "idx_website_source_feed")
+  @@map("website_lead_sources")
+}
+
+model WebsiteLeadQualification {
+  id                  BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  sourceId            BigInt   @map("source_id") @db.UnsignedBigInt
+  version             Int      @db.UnsignedInt
+  operationKey        String   @map("operation_key") @db.VarChar(160)
+  payloadHash         String   @map("payload_hash") @db.Char(64)
+  outcome             String   @db.VarChar(24)
+  reason              String   @db.VarChar(1000)
+  reviewerId          BigInt   @map("reviewer_id") @db.UnsignedBigInt
+  reviewedAt          DateTime @default(now()) @map("reviewed_at") @db.DateTime(3)
+  attributionStatus   String   @map("attribution_status") @db.VarChar(24)
+  attributionEvidence String?  @map("attribution_evidence") @db.VarChar(1000)
+
+  @@unique([sourceId, version], map: "uk_website_qualification_version")
+  @@unique([sourceId, operationKey], map: "uk_website_qualification_operation")
+  @@map("website_lead_qualifications")
+}
+
+/// 用户表
+model WebsiteLeadConversion {
+  id                   BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  sourceId             BigInt   @unique(map: "uk_website_conversion_source") @map("source_id") @db.UnsignedBigInt
+  leadId               BigInt   @unique(map: "uk_website_conversion_lead") @map("lead_id") @db.UnsignedBigInt
+  operatorId           BigInt   @map("operator_id") @db.UnsignedBigInt
+  operationKey         String   @map("operation_key") @db.VarChar(160)
+  payloadHash          String   @map("payload_hash") @db.Char(64)
+  qualificationVersion Int      @map("qualification_version") @db.UnsignedInt
+  mode                 String   @db.VarChar(16)
+  customerId           BigInt   @map("customer_id") @db.UnsignedBigInt
+  customerName         String   @map("customer_name") @db.VarChar(128)
+  confirmedInput       Json     @map("confirmed_input")
+  createdAt            DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([operatorId, operationKey], map: "uk_website_conversion_operation")
+  @@map("website_lead_conversions")
+}
+
+model User {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  username     String    @unique(map: "uk_username") @db.VarChar(64)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  email        String    @unique(map: "uk_email") @db.VarChar(128)
+  nickname     String?   @db.VarChar(64)
+  phone        String?   @db.VarChar(32)
+  avatarUrl    String?   @map("avatar_url") @db.VarChar(512)
+  status       Int       @default(1) @db.UnsignedTinyInt
+  role         String    @default("user") @db.VarChar(16)
+  teamRole     String    @default("sales") @map("team_role") @db.VarChar(16)
+  departmentId BigInt?   @map("department_id") @db.UnsignedBigInt
+  managerId    BigInt?   @map("manager_id") @db.UnsignedBigInt
+  sessionVersion Int      @default(0) @map("session_version") @db.UnsignedInt
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  @@index([status], map: "idx_status")
+  @@index([teamRole], map: "idx_user_team_role")
+  @@index([departmentId], map: "idx_user_department_id")
+  @@index([managerId], map: "idx_user_manager_id")
+  @@index([deletedAt], map: "idx_deleted_at")
+  @@map("users")
+}
+
+/// 部门表
+model Department {
+  id        BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String    @db.VarChar(128)
+  parentId  BigInt?   @map("parent_id") @db.UnsignedBigInt
+  managerId BigInt?   @map("manager_id") @db.UnsignedBigInt
+  sortOrder Int       @default(0) @map("sort_order") @db.UnsignedInt
+  status    Int       @default(1) @db.UnsignedTinyInt
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([parentId], map: "idx_department_parent_id")
+  @@index([managerId], map: "idx_department_manager_id")
+  @@index([status], map: "idx_department_status")
+  @@index([deletedAt], map: "idx_department_deleted_at")
+  @@map("departments")
+}
+
+/// 客户表
+model Customer {
+  procurementProjects ProcurementProject[]
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId            BigInt    @map("user_id") @db.UnsignedBigInt
+  ownerId           BigInt?   @map("owner_id") @db.UnsignedBigInt
+  customerName      String    @map("customer_name") @db.VarChar(128)
+  companyName       String?   @map("company_name") @db.VarChar(255)
+  contactName       String?   @map("contact_name") @db.VarChar(128)
+  email             String?   @db.VarChar(128)
+  phone             String?   @db.VarChar(64)
+  whatsapp          String?   @db.VarChar(64)
+  website           String?   @db.VarChar(255)
+  country           String?   @db.VarChar(64)
+  city              String?   @db.VarChar(64)
+  sourceChannel     String?   @map("source_channel") @db.VarChar(32)
+  customerSource    String?   @map("customer_source") @db.VarChar(64)
+  interestedProduct String?   @map("interested_product") @db.VarChar(255)
+  status            String    @default("新客户") @db.VarChar(32)
+  followupStatus    String?   @map("followup_status") @db.VarChar(16)
+  nextAction        String?   @map("next_action") @db.VarChar(255)
+  level             String?   @db.VarChar(16)
+  category          String?   @db.VarChar(64)
+  remark            String?   @db.Text
+  lastFollowupAt    DateTime? @map("last_followup_at")
+  nextFollowupAt    DateTime? @map("next_followup_at")
+  isOverdue         Int       @default(0) @map("is_overdue") @db.UnsignedTinyInt
+  riskLevel         String?   @map("risk_level") @db.VarChar(16)
+  lastAiAnalysisAt  DateTime? @map("last_ai_analysis_at")
+  lastActivityAt    DateTime? @map("last_activity_at")
+  activitySummary   String?   @map("activity_summary") @db.VarChar(500)
+  followupCount     Int       @default(0) @map("followup_count") @db.UnsignedInt
+  publicSeaStatus   String    @default("private") @map("public_sea_status") @db.VarChar(16)
+  publicSeaPoolId   BigInt?   @map("public_sea_pool_id") @db.UnsignedBigInt
+  publicSeaReason   String?   @map("public_sea_reason") @db.VarChar(255)
+  publicSeaAt       DateTime? @map("public_sea_at")
+  publicSeaDueAt    DateTime? @map("public_sea_due_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  @@index([userId], map: "idx_user_id")
+  @@index([ownerId], map: "idx_owner_id")
+  @@index([status], map: "idx_status")
+  @@index([level], map: "idx_customer_level")
+  @@index([category], map: "idx_customer_category")
+  @@index([customerSource], map: "idx_customer_source")
+  @@index([riskLevel], map: "idx_risk_level")
+  @@index([nextFollowupAt], map: "idx_next_followup_at")
+  @@index([lastFollowupAt], map: "idx_last_followup_at")
+  @@index([lastActivityAt], map: "idx_last_activity_at")
+  @@index([publicSeaStatus], map: "idx_customer_public_sea_status")
+  @@index([publicSeaPoolId], map: "idx_customer_public_sea_pool_id")
+  @@index([publicSeaAt], map: "idx_customer_public_sea_at")
+  @@index([publicSeaDueAt], map: "idx_public_sea_due_at")
+  @@index([deletedAt], map: "idx_deleted_at")
+  @@map("customers")
+}
+
+/// 公海池表
+model PublicSeaPool {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name        String    @db.VarChar(128)
+  description String?   @db.VarChar(255)
+  status      Int       @default(1) @db.UnsignedTinyInt
+  createdBy   BigInt?   @map("created_by") @db.UnsignedBigInt
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([status], map: "idx_public_sea_pool_status")
+  @@index([createdBy], map: "idx_public_sea_pool_created_by")
+  @@index([deletedAt], map: "idx_public_sea_pool_deleted_at")
+  @@map("public_sea_pools")
+}
+
+/// 公海规则表
+model PublicSeaRule {
+  id        BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  poolId    BigInt?   @map("pool_id") @db.UnsignedBigInt
+  name      String    @db.VarChar(128)
+  ruleType  String    @default("manual") @map("rule_type") @db.VarChar(32)
+  days      Int?      @db.UnsignedInt
+  enabled   Int       @default(0) @db.UnsignedTinyInt
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([poolId], map: "idx_public_sea_rule_pool_id")
+  @@index([ruleType], map: "idx_public_sea_rule_type")
+  @@index([enabled], map: "idx_public_sea_rule_enabled")
+  @@index([deletedAt], map: "idx_public_sea_rule_deleted_at")
+  @@map("public_sea_rules")
+}
+
+/// 公海客户流转事件表
+model CustomerPublicSeaEvent {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  customerId  BigInt   @map("customer_id") @db.UnsignedBigInt
+  poolId      BigInt?  @map("pool_id") @db.UnsignedBigInt
+  actorId     BigInt   @map("actor_id") @db.UnsignedBigInt
+  fromOwnerId BigInt?  @map("from_owner_id") @db.UnsignedBigInt
+  toOwnerId   BigInt?  @map("to_owner_id") @db.UnsignedBigInt
+  eventType   String   @map("event_type") @db.VarChar(32)
+  reason      String?  @db.VarChar(255)
+  remark      String?  @db.Text
+  occurredAt  DateTime @default(now()) @map("occurred_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([customerId, occurredAt], map: "idx_public_sea_event_customer_time")
+  @@index([poolId], map: "idx_public_sea_event_pool_id")
+  @@index([actorId], map: "idx_public_sea_event_actor_id")
+  @@index([fromOwnerId], map: "idx_public_sea_event_from_owner_id")
+  @@index([toOwnerId], map: "idx_public_sea_event_to_owner_id")
+  @@index([eventType], map: "idx_public_sea_event_type")
+  @@map("customer_public_sea_events")
+}
+
+/// 客户协作人表
+model CustomerCollaborator {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  customerId BigInt    @map("customer_id") @db.UnsignedBigInt
+  userId     BigInt    @map("user_id") @db.UnsignedBigInt
+  role       String    @default("collaborator") @db.VarChar(32)
+  createdBy  BigInt?   @map("created_by") @db.UnsignedBigInt
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  @@unique([customerId, userId], map: "uk_customer_collaborator")
+  @@index([customerId], map: "idx_customer_collaborator_customer_id")
+  @@index([userId], map: "idx_customer_collaborator_user_id")
+  @@index([createdBy], map: "idx_customer_collaborator_created_by")
+  @@index([deletedAt], map: "idx_customer_collaborator_deleted_at")
+  @@map("customer_collaborators")
+}
+
+/// 客户联系人表
+model CustomerContact {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  customerId     BigInt    @map("customer_id") @db.UnsignedBigInt
+  userId         BigInt    @map("user_id") @db.UnsignedBigInt
+  name           String    @db.VarChar(128)
+  email          String?   @db.VarChar(128)
+  phone          String?   @db.VarChar(64)
+  whatsapp       String?   @db.VarChar(64)
+  position       String?   @db.VarChar(128)
+  department     String?   @db.VarChar(128)
+  decisionRole   String?   @map("decision_role") @db.VarChar(64)
+  workStatus     String?   @map("work_status") @db.VarChar(64)
+  isPrimary      Int       @default(0) @map("is_primary") @db.UnsignedTinyInt
+  lastFollowupAt DateTime? @map("last_followup_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  @@index([customerId], map: "idx_customer_contact_customer_id")
+  @@index([userId], map: "idx_customer_contact_user_id")
+  @@index([email], map: "idx_customer_contact_email")
+  @@index([isPrimary], map: "idx_customer_contact_primary")
+  @@index([deletedAt], map: "idx_customer_contact_deleted_at")
+  @@map("customer_contacts")
+}
+
+/// 标签表
+model Tag {
+  id        BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId    BigInt    @map("user_id") @db.UnsignedBigInt
+  name      String    @db.VarChar(64)
+  color     String    @default("#422874") @db.VarChar(16)
+  scope     String    @default("customer") @db.VarChar(32)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@unique([userId, scope, name], map: "uk_tag_user_scope_name")
+  @@index([userId], map: "idx_tag_user_id")
+  @@index([scope], map: "idx_tag_scope")
+  @@index([deletedAt], map: "idx_tag_deleted_at")
+  @@map("tags")
+}
+
+/// 客户标签关联表
+model CustomerTag {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  customerId BigInt   @map("customer_id") @db.UnsignedBigInt
+  tagId      BigInt   @map("tag_id") @db.UnsignedBigInt
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([customerId, tagId], map: "uk_customer_tag")
+  @@index([customerId], map: "idx_customer_tag_customer_id")
+  @@index([tagId], map: "idx_customer_tag_tag_id")
+  @@map("customer_tags")
+}
+
+/// 客户动态表
+model CustomerActivity {
+  mailKey String? @unique(map:"uk_activity_mail_key") @map("mail_key") @db.Char(64)
+  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  userId       BigInt   @map("user_id") @db.UnsignedBigInt
+  customerId   BigInt   @map("customer_id") @db.UnsignedBigInt
+  contactId    BigInt?  @map("contact_id") @db.UnsignedBigInt
+  activityType String   @map("activity_type") @db.VarChar(32)
+  title        String   @db.VarChar(255)
+  content      String?  @db.Text
+  relatedType  String?  @map("related_type") @db.VarChar(32)
+  relatedId    BigInt?  @map("related_id") @db.UnsignedBigInt
+  occurredAt   DateTime @default(now()) @map("occurred_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([userId, occurredAt], map: "idx_customer_activity_user_time")
+  @@index([customerId, occurredAt], map: "idx_customer_activity_customer_time")
+  @@index([contactId], map: "idx_customer_activity_contact_id")
+  @@index([activityType], map: "idx_customer_activity_type")
+  @@index([relatedType, relatedId], map: "idx_customer_activity_related")
+  @@map("customer_activities")
+}
+
+/// 线索表
+model Lead {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId            BigInt    @map("user_id") @db.UnsignedBigInt
+  sourceType        String    @default("manual") @map("source_type") @db.VarChar(32)
+  sourceId          BigInt?   @map("source_id") @db.UnsignedBigInt
+  leadNo            String    @unique(map: "uk_lead_no") @map("lead_no") @db.VarChar(32)
+  title             String    @db.VarChar(255)
+  companyName       String?   @map("company_name") @db.VarChar(255)
+  contactName       String?   @map("contact_name") @db.VarChar(128)
+  email             String?   @db.VarChar(128)
+  phone             String?   @db.VarChar(64)
+  country           String?   @db.VarChar(64)
+  interestedProduct String?   @map("interested_product") @db.VarChar(255)
+  score             Int       @default(0) @db.UnsignedTinyInt
+  stage             String    @default("normal") @db.VarChar(16)
+  status            String    @default("open") @db.VarChar(16)
+  receiverId        BigInt?   @map("receiver_id") @db.UnsignedBigInt
+  customerId        BigInt?   @map("customer_id") @db.UnsignedBigInt
+  convertedAt       DateTime? @map("converted_at")
+  remark            String?   @db.Text
+  aiReviewStatus    String    @default("pending") @map("ai_review_status") @db.VarChar(16)
+  aiQualityScore    Int?      @map("ai_quality_score") @db.UnsignedTinyInt
+  aiVerdict         String?   @map("ai_verdict") @db.VarChar(24)
+  aiSuggestedAction String?   @map("ai_suggested_action") @db.VarChar(32)
+  aiDuplicateGroupKey String? @map("ai_duplicate_group_key") @db.VarChar(128)
+  aiRejectReason    String?   @map("ai_reject_reason") @db.Text
+  aiReviewSummary   String?   @map("ai_review_summary") @db.Text
+  aiReviewProvider  String?   @map("ai_review_provider") @db.VarChar(32)
+  aiReviewModel     String?   @map("ai_review_model") @db.VarChar(64)
+  aiReviewRaw       Json?     @map("ai_review_raw")
+  aiReviewedAt      DateTime? @map("ai_reviewed_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  @@unique([userId, sourceType, sourceId], map: "uk_lead_source")
+  @@index([userId], map: "idx_lead_user_id")
+  @@index([stage], map: "idx_lead_stage")
+  @@index([status], map: "idx_lead_status")
+  @@index([receiverId], map: "idx_lead_receiver_id")
+  @@index([customerId], map: "idx_lead_customer_id")
+  @@index([sourceType, sourceId], map: "idx_lead_source")
+  @@index([aiReviewStatus], map: "idx_lead_ai_review_status")
+  @@index([aiVerdict], map: "idx_lead_ai_verdict")
+  @@index([aiDuplicateGroupKey], map: "idx_lead_ai_duplicate_group")
+  @@index([createdAt], map: "idx_lead_created_at")
+  @@index([deletedAt], map: "idx_lead_deleted_at")
+  @@map("leads")
+}
+
+/// 跟进记录表
+model FollowupRecord {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId           BigInt    @map("user_id") @db.UnsignedBigInt
+  customerId       BigInt    @map("customer_id") @db.UnsignedBigInt
+  followupAt       DateTime  @map("followup_at")
+  followupMethod   String?   @map("followup_method") @db.VarChar(32)
+  content          String?   @db.Text
+  customerFeedback String?   @map("customer_feedback") @db.Text
+  followupResult   String?   @map("followup_result") @db.VarChar(32)
+  nextFollowupAt   DateTime? @map("next_followup_at")
+  remark           String?   @db.Text
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  @@index([userId], map: "idx_user_id")
+  @@index([customerId], map: "idx_customer_id")
+  @@index([followupAt], map: "idx_followup_at")
+  @@index([deletedAt], map: "idx_deleted_at")
+  @@map("followup_records")
+}
+
+/// AI 分析记录表
+model AiAnalysisRecord {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId            BigInt    @map("user_id") @db.UnsignedBigInt
+  customerId        BigInt    @map("customer_id") @db.UnsignedBigInt
+  riskLevel         String?   @map("risk_level") @db.VarChar(16)
+  riskScore         Decimal?  @map("risk_score") @db.Decimal(5, 2)
+  coreReason        String?   @map("core_reason") @db.Text
+  judgmentBasis     String?   @map("judgment_basis") @db.Text
+  suggestedAction   String?   @map("suggested_action") @db.Text
+  followupDirection String?   @map("followup_direction") @db.Text
+  callStatus        String    @default("success") @map("call_status") @db.VarChar(16)
+  quotaConsumed     Int       @default(1) @map("quota_consumed") @db.UnsignedInt
+  rawRequest        Json?     @map("raw_request")
+  rawResponse       Json?     @map("raw_response")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  @@index([userId], map: "idx_user_id")
+  @@index([customerId], map: "idx_customer_id")
+  @@index([callStatus], map: "idx_call_status")
+  @@index([createdAt], map: "idx_created_at")
+  @@index([deletedAt], map: "idx_deleted_at")
+  @@map("ai_analysis_records")
+}
+
+/// 用户额度表
+model UserQuota {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId     BigInt    @unique(map: "uk_user_id") @map("user_id") @db.UnsignedBigInt
+  totalQuota Int       @default(0) @map("total_quota") @db.UnsignedInt
+  usedQuota  Int       @default(0) @map("used_quota") @db.UnsignedInt
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  @@index([deletedAt], map: "idx_deleted_at")
+  @@map("user_quotas")
+}
+
+/// 额度变更记录表
+model QuotaChangeLog {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId       BigInt    @map("user_id") @db.UnsignedBigInt
+  operatorId   BigInt    @map("operator_id") @db.UnsignedBigInt
+  changeType   String    @map("change_type") @db.VarChar(16)
+  changeAmount Int       @map("change_amount")
+  beforeQuota  Int       @map("before_quota") @db.UnsignedInt
+  afterQuota   Int       @map("after_quota") @db.UnsignedInt
+  reason       String?   @db.VarChar(255)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  @@index([userId], map: "idx_user_id")
+  @@index([operatorId], map: "idx_operator_id")
+  @@index([changeType], map: "idx_change_type")
+  @@index([createdAt], map: "idx_created_at")
+  @@index([deletedAt], map: "idx_deleted_at")
+  @@map("quota_change_logs")
+}
+
+/// 邮箱账号表
+model MailAccount {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId      BigInt    @map("user_id") @db.UnsignedBigInt
+  email       String    @db.VarChar(128)
+  imapHost    String    @map("imap_host") @db.VarChar(255)
+  imapPort    Int       @default(993) @map("imap_port") @db.UnsignedSmallInt
+  imapSecure  Int       @default(1) @map("imap_secure") @db.UnsignedTinyInt
+  password    String    @db.VarChar(512)
+  status      Int       @default(1) @db.UnsignedTinyInt
+  lastSyncAt  DateTime? @map("last_sync_at")
+  archiveGeneration Int   @default(0) @map("archive_generation") @db.UnsignedInt
+  connectionVersion Int   @default(0) @map("connection_version") @db.UnsignedInt
+  uidValidity BigInt?   @map("uid_validity") @db.UnsignedBigInt
+  lastSyncUid Int       @default(0) @map("last_sync_uid") @db.UnsignedInt
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([userId], map: "idx_mail_account_user_id")
+  @@index([deletedAt], map: "idx_mail_account_deleted_at")
+  @@map("mail_accounts")
+}
+
+/// 邮件消息表
+model MailMessage {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId      BigInt    @map("user_id") @db.UnsignedBigInt
+  accountId   BigInt    @map("account_id") @db.UnsignedBigInt
+  messageId   String    @map("message_id") @db.VarChar(512)
+  uid         Int       @default(0) @db.UnsignedInt
+  fromAddress String    @map("from_address") @db.VarChar(255)
+  fromName    String?   @map("from_name") @db.VarChar(255)
+  toAddress   Json?     @map("to_address")
+  ccAddress   Json?     @map("cc_address")
+  subject     String?   @db.VarChar(1000)
+  normalizedSubject String? @map("normalized_subject") @db.VarChar(255)
+  textContent String?   @map("text_content") @db.LongText
+  htmlContent String?   @map("html_content") @db.LongText
+  receivedAt  DateTime  @map("received_at")
+  deliveryAt  DateTime? @map("delivery_at") @db.DateTime(3)
+  dateHeader  String?   @map("date_header") @db.VarChar(255)
+  attachmentCount Int?  @map("attachment_count") @db.UnsignedInt
+  attachmentDetails Json? @map("attachment_details")
+  isThreadReply Boolean? @map("is_thread_reply")
+  sourceArchiveGeneration Int? @map("source_archive_generation") @db.UnsignedInt
+  isRead      Int       @default(0) @map("is_read") @db.UnsignedTinyInt
+  customerId  BigInt?   @map("customer_id") @db.UnsignedBigInt
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@unique([accountId, messageId], map: "uk_mail_account_message")
+  @@index([userId], map: "idx_mail_msg_user_id")
+  @@index([accountId], map: "idx_mail_msg_account_id")
+  @@index([fromAddress], map: "idx_mail_msg_from_address")
+  @@index([normalizedSubject], map: "idx_mail_msg_normalized_subject")
+  @@index([customerId], map: "idx_mail_msg_customer_id")
+  @@index([receivedAt], map: "idx_mail_msg_received_at")
+  @@index([userId, deliveryAt, receivedAt], map: "idx_mail_receipt_window")
+  @@index([deletedAt], map: "idx_mail_msg_deleted_at")
+  @@map("mail_messages")
+}
+
+/// 邮件规则审查表
+model MailRuleReview {
+  id              BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  userId          BigInt   @map("user_id") @db.UnsignedBigInt
+  messageId       BigInt   @unique(map: "uk_message_id") @map("message_id") @db.UnsignedBigInt
+  reviewLevel     String   @map("review_level") @db.VarChar(16)
+  priority        String   @db.VarChar(16)
+  category        String   @db.VarChar(64)
+  needsReply      Int      @default(0) @map("needs_reply") @db.UnsignedTinyInt
+  isImportant     Int      @default(0) @map("is_important") @db.UnsignedTinyInt
+  canTriggerAi    Int      @default(1) @map("can_trigger_ai") @db.UnsignedTinyInt
+  hasLeadValue    Int      @default(0) @map("has_lead_value") @db.UnsignedTinyInt
+  hitRules        Json?    @map("hit_rules")
+  summary         String?  @db.VarChar(255)
+  reason          String?  @db.Text
+  suggestedAction String?  @map("suggested_action") @db.Text
+  reviewedAt      DateTime @default(now()) @map("reviewed_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([userId], map: "idx_mail_rule_review_user_id")
+  @@index([reviewLevel], map: "idx_mail_rule_review_level")
+  @@index([priority], map: "idx_mail_rule_review_priority")
+  @@index([needsReply], map: "idx_mail_rule_review_needs_reply")
+  @@index([hasLeadValue], map: "idx_mail_rule_review_has_lead_value")
+  @@index([reviewedAt], map: "idx_mail_rule_review_reviewed_at")
+  @@map("mail_rule_reviews")
+}
+
+/// 邮件 AI 审查表
+model MailAiReview {
+  id                         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  userId                     BigInt   @map("user_id") @db.UnsignedBigInt
+  messageId                  BigInt   @map("message_id") @db.UnsignedBigInt
+  provider                   String   @default("deepseek") @db.VarChar(32)
+  model                      String?  @db.VarChar(64)
+  intentLevel                String?  @map("intent_level") @db.VarChar(16)
+  intentScore                Decimal? @map("intent_score") @db.Decimal(5, 2)
+  mailSummary                String?  @map("mail_summary") @db.Text
+  keyPoints                  Json?    @map("key_points")
+  priorityAdvice             String?  @map("priority_advice") @db.Text
+  needsReply                 Int      @default(0) @map("needs_reply") @db.UnsignedTinyInt
+  replyUrgency               String?  @map("reply_urgency") @db.VarChar(16)
+  nextAction                 String?  @map("next_action") @db.Text
+  suggestConvertCustomer     Int      @default(0) @map("suggest_convert_customer") @db.UnsignedTinyInt
+  suggestedCustomerName      String?  @map("suggested_customer_name") @db.VarChar(128)
+  suggestedContactName       String?  @map("suggested_contact_name") @db.VarChar(128)
+  suggestedEmail             String?  @map("suggested_email") @db.VarChar(128)
+  suggestedCompanyName       String?  @map("suggested_company_name") @db.VarChar(255)
+  suggestedCountry           String?  @map("suggested_country") @db.VarChar(64)
+  suggestedInterestedProduct String?  @map("suggested_interested_product") @db.VarChar(255)
+  suggestedRemark            String?  @map("suggested_remark") @db.Text
+  rawRequest                 Json?    @map("raw_request")
+  rawResponse                Json?    @map("raw_response")
+  status                     String   @default("success") @db.VarChar(16)
+  errorMessage               String?  @map("error_message") @db.VarChar(500)
+  createdAt                  DateTime @default(now()) @map("created_at")
+  updatedAt                  DateTime @updatedAt @map("updated_at")
+
+  @@index([userId], map: "idx_mail_ai_review_user_id")
+  @@index([messageId], map: "idx_mail_ai_review_message_id")
+  @@index([status], map: "idx_mail_ai_review_status")
+  @@index([intentLevel], map: "idx_mail_ai_review_intent_level")
+  @@index([createdAt], map: "idx_mail_ai_review_created_at")
+  @@map("mail_ai_reviews")
+}
+
+/// 邮件同步任务表
+model MailSyncJob {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId            BigInt    @map("user_id") @db.UnsignedBigInt
+  accountId         BigInt    @map("account_id") @db.UnsignedBigInt
+  syncType          String    @default("incremental") @map("sync_type") @db.VarChar(16)
+  fetchMode         String?   @map("fetch_mode") @db.VarChar(16)
+  status            String    @default("queued") @db.VarChar(16)
+  progressPercent   Int       @default(0) @map("progress_percent") @db.UnsignedTinyInt
+  totalMessages     Int       @default(0) @map("total_messages") @db.UnsignedInt
+  processedMessages Int       @default(0) @map("processed_messages") @db.UnsignedInt
+  fetchedCount      Int       @default(0) @map("fetched_count") @db.UnsignedInt
+  savedCount        Int       @default(0) @map("saved_count") @db.UnsignedInt
+  deduplicatedCount Int       @default(0) @map("deduplicated_count") @db.UnsignedInt
+  lastSeenUid       Int       @default(0) @map("last_seen_uid") @db.UnsignedInt
+  statusText        String?   @map("status_text") @db.VarChar(255)
+  errorMessage      String?   @map("error_message") @db.VarChar(500)
+  startedAt         DateTime? @map("started_at")
+  finishedAt        DateTime? @map("finished_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([userId, createdAt], map: "idx_mail_sync_job_user_created")
+  @@index([accountId, status], map: "idx_mail_sync_job_account_status")
+  @@index([status], map: "idx_mail_sync_job_status")
+  @@map("mail_sync_jobs")
+}
+
+/// 飞书候选到 CRM 客户的稳定绑定；多个候选可人工关联同一客户
+model FeishuCustomerBinding {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  instance       String    @db.VarChar(64)
+  customerKey    String    @map("customer_key") @db.VarChar(128)
+  customerId     BigInt    @map("customer_id") @db.UnsignedBigInt
+  actorUserId    BigInt    @map("actor_user_id") @db.UnsignedBigInt
+  workflowStatus String    @default("awaiting_acceptance") @map("workflow_status") @db.VarChar(32)
+  acceptedAt     DateTime? @map("accepted_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@unique([instance, customerKey], map: "uk_feishu_customer_key")
+  @@index([customerId], map: "idx_feishu_binding_customer")
+  @@index([actorUserId, workflowStatus], map: "idx_feishu_binding_actor_status")
+  @@map("feishu_customer_bindings")
+}
+
+/// 与业务变更同事务提交的操作收据；请求内容只保留哈希
+model FeishuWorkflowOperation {
+  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  instance     String   @db.VarChar(64)
+  operationKey String   @map("operation_key") @db.VarChar(160)
+  payloadHash  String   @map("payload_hash") @db.Char(64)
+  action       String   @db.VarChar(32)
+  actorUserId  BigInt   @map("actor_user_id") @db.UnsignedBigInt
+  customerId   BigInt   @map("customer_id") @db.UnsignedBigInt
+  result       Json
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@unique([instance, operationKey], map: "uk_feishu_workflow_operation")
+  @@index([customerId, createdAt], map: "idx_feishu_operation_customer_time")
+  @@map("feishu_workflow_operations")
+}
+
+/// An explicit opt-in for one owner's mailbox; retry schedule and claim survive worker restarts.
+model CollectionPlan {
+  accountId BigInt @id @map("account_id") @db.UnsignedBigInt
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  enabled Boolean @default(false)
+  enabledAt DateTime @map("enabled_at") @db.DateTime(3)
+  nextRunAt DateTime @map("next_run_at") @db.DateTime(3)
+  claim String? @db.Char(36)
+  result String @default("waiting") @db.VarChar(20)
+  failures Int @default(0) @db.UnsignedInt
+  lastRunAt DateTime? @map("last_run_at") @db.DateTime(3)
+  lastHandled Int @default(0) @map("last_handled") @db.UnsignedInt
+  lastJobId BigInt? @map("last_job_id") @db.UnsignedBigInt
+  connectionVersion Int @map("connection_version") @db.UnsignedInt
+  inboxAfter BigInt @default(0) @map("inbox_after") @db.UnsignedBigInt
+  sentFolder String? @map("sent_folder") @db.VarChar(255)
+  sentValidity BigInt? @map("sent_validity") @db.UnsignedBigInt
+  sentAfter Int @default(0) @map("sent_after") @db.UnsignedInt
+  sentStatus String @default("waiting") @map("sent_status") @db.VarChar(20)
+  replayAt DateTime @map("replay_at") @db.DateTime(3)
+  @@index([enabled,nextRunAt,accountId],map:"idx_collection_due")
+  @@map("collection_plans")
+}
+
+model CollectionHeartbeat {
+  name String @id @db.VarChar(32)
+  seenAt DateTime @map("seen_at") @db.DateTime(3)
+  @@map("collection_heartbeats")
+}
+
+/// Append-only. Latest entry controls visibility; this never closes or converts a source lead.
+model InquiryTouch {
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  leadId BigInt @map("lead_id") @db.UnsignedBigInt
+  actorId BigInt @map("actor_id") @db.UnsignedBigInt
+  note String @db.VarChar(500)
+  nextAt DateTime? @map("next_at") @db.DateTime(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  @@index([leadId,id],map:"idx_inquiry_touch_latest")
+  @@map("inquiry_touches")
+}
+
+/// One row per server folder / UID in a verified mailbox generation. Never classified as incoming simply by being archived.
+model MailFolderMessage {
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  accountId BigInt @map("account_id") @db.UnsignedBigInt
+  version Int @map("connection_version") @db.UnsignedInt
+  folderKey String @map("folder_key") @db.Char(64)
+  folder String @db.VarChar(512)
+  kind String @db.VarChar(16)
+  validity BigInt @db.UnsignedBigInt
+  uid Int @db.UnsignedInt
+  messageId String @map("message_id") @db.VarChar(512)
+  subject String @db.Text
+  sender String @db.VarChar(255)
+  recipients Json
+  replyHeaderKey String? @default(dbgenerated()) @map("reply_header_key") @db.Char(64)
+  occurredAt DateTime @map("occurred_at") @db.DateTime(3)
+  text String @db.LongText
+  html String @db.LongText
+  mailboxAt DateTime? @map("mailbox_at") @db.DateTime(3)
+  dateHeader String? @map("date_header") @db.VarChar(255)
+  attachmentCount Int? @map("attachment_count") @db.UnsignedInt
+  attachmentDetails Json? @map("attachment_details")
+  @@unique([accountId,version,folderKey,validity,uid],map:"uk_folder_uid")
+  @@index([userId,accountId,kind,occurredAt],map:"idx_archive_browse")
+  @@index([userId,kind,mailboxAt,occurredAt],map:"idx_archive_receipt_window")
+  @@index([accountId,version,replyHeaderKey,kind],map:"idx_matter_reply_header")
+  @@map("mail_folder_messages")
+}
+
+/// Independent, read-only IMAP verification of two legacy renderings of one physical inbox message.
+model ArchiveMirrorEvidence {
+  personalId BigInt @map("personal_id") @db.UnsignedBigInt
+  managedId BigInt @map("managed_id") @db.UnsignedBigInt
+  bindingDigest String @map("binding_digest") @db.Char(64)
+  sourceDigest String @map("source_digest") @db.Char(64)
+  verifiedAt DateTime @default(now()) @map("verified_at") @db.DateTime(3)
+
+  @@id([personalId, managedId, bindingDigest])
+  @@map("archive_mirror_evidence")
+}
+
+/// Read-only IMAP evidence for legacy HTML renderings. No message or attachment bytes.
+model InboxRenderEvidence {
+  wrappedId BigInt @map("wrapped_id") @db.UnsignedBigInt
+  originalId BigInt @map("original_id") @db.UnsignedBigInt
+  archiveId BigInt @map("archive_id") @db.UnsignedBigInt
+  bindingDigest String @map("binding_digest") @db.Char(64)
+  sourceDigest String @map("source_digest") @db.Char(64)
+  verifiedAt DateTime @default(now()) @map("verified_at") @db.DateTime(3)
+
+  @@id([wrappedId, originalId, archiveId, bindingDigest])
+  @@map("inbox_render_evidence")
+}
+
+/// Rebuildable correspondence index; scoped to the current mailbox binding, no stored mail bodies.
+model InquiryMailEvent {
+  replyParent String? @map("reply_parent") @db.Char(64)
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  accountId BigInt @map("account_id") @db.UnsignedBigInt
+  generation Int @db.UnsignedInt
+  fingerprint String @db.Char(64)
+  peer String @db.VarChar(255)
+  type String @db.VarChar(12)
+  reason String @db.VarChar(80)
+  subject String @db.VarChar(500)
+  occurredAt DateTime @map("occurred_at") @db.DateTime(3)
+  archiveId BigInt? @map("archive_id") @db.UnsignedBigInt
+  @@unique([accountId,generation,fingerprint],map:"uk_inquiry_mail_evidence")
+  @@index([userId,accountId,generation],map:"idx_inquiry_mail_owner")
+  @@index([accountId,generation,replyParent,type],map:"idx_first_mail_reply")
+  @@map("inquiry_mail_events")
+}
+
+/// Stable assignment for an explicitly distributed first-contact cohort.
+model FirstContactTask {
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  sourceUserId BigInt @map("source_user_id") @db.UnsignedBigInt
+  groupKey String @map("group_key") @db.VarChar(70)
+  anchorId BigInt? @map("anchor_id") @db.UnsignedBigInt
+  sourceMessageId BigInt? @map("source_message_id") @db.UnsignedBigInt
+  peer String @db.VarChar(255)
+  assigneeId BigInt? @map("assignee_id") @db.UnsignedBigInt
+  assignedAt DateTime? @map("assigned_at") @db.DateTime(3)
+  assignedBy BigInt? @map("assigned_by") @db.UnsignedBigInt
+  lane String @db.VarChar(128)
+  basis String @db.VarChar(32)
+  doneAt DateTime? @map("done_at") @db.DateTime(3)
+  doneBy BigInt? @map("done_by") @db.UnsignedBigInt
+  note String? @db.VarChar(500)
+  websiteLeadId BigInt? @unique(map:"uk_first_contact_website") @map("website_lead_id") @db.UnsignedBigInt
+  brief String? @db.VarChar(500)
+  acceptedAt DateTime? @map("accepted_at") @db.DateTime(3)
+  contactedAt DateTime? @map("contacted_at") @db.DateTime(3)
+  contactMethod String? @map("contact_method") @db.VarChar(32)
+  nextAt DateTime? @map("next_at") @db.DateTime(3)
+  nextStep String? @map("next_step") @db.VarChar(500)
+  followedAt DateTime? @map("followed_at") @db.DateTime(3)
+  followupNote String? @map("followup_note") @db.VarChar(500)
+  salesMatter SalesMatter?
+  customerDeadlines FirstContactCustomerDeadline[]
+  mailSupplements FirstContactMailSupplement[]
+  @@index([assigneeId,followedAt,nextAt],map:"idx_first_contact_next")
+  @@unique([sourceUserId,groupKey],map:"uk_first_contact_group")
+  @@index([assigneeId,doneAt],map:"idx_first_contact_assignee")
+  @@map("first_contact_tasks")
+}
+
+model FirstContactMailSupplement {
+  archiveId BigInt           @id @map("archive_id") @db.UnsignedBigInt
+  taskId    BigInt           @map("task_id") @db.UnsignedBigInt
+  confirmedAt DateTime?      @map("confirmed_at") @db.DateTime(3)
+  evidence    String?        @db.VarChar(500)
+  task      FirstContactTask @relation(fields: [taskId], references: [id], onDelete: Cascade, map: "fk_first_contact_supplement_task")
+
+  @@index([taskId], map: "idx_first_contact_supplement_task")
+  @@map("first_contact_mail_supplements")
+}
+
+model FirstContactCustomerDeadline {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  taskId      BigInt   @map("task_id") @db.UnsignedBigInt
+  deadlineAt  DateTime @map("deadline_at") @db.DateTime(3)
+  evidence    String   @db.VarChar(500)
+  recordedBy  BigInt   @map("recorded_by") @db.UnsignedBigInt
+  recordedAt  DateTime @default(now()) @map("recorded_at") @db.DateTime(3)
+  task        FirstContactTask @relation(fields: [taskId], references: [id], onDelete: Restrict, map: "fk_customer_deadline_task")
+
+  @@index([taskId, id], map: "idx_customer_deadline_task")
+  @@map("first_contact_customer_deadlines")
+}
+
+/// Local, reproducible analysis of a single owner's archive; replace the snapshot atomically.
+model IndustryReview {
+  userId BigInt @id @map("user_id") @db.UnsignedBigInt
+  bindings Json
+  summary Json
+  generatedAt DateTime @map("generated_at") @db.DateTime(3)
+  @@map("industry_reviews")
+}
+model IndustryProfile {
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  key String @db.Char(64)
+  name String @db.VarChar(255)
+  outcome String @db.VarChar(16)
+  qualified Boolean
+  missing Boolean
+  lastAt DateTime @map("last_at") @db.DateTime(3)
+  detail Json
+  @@id([userId,key])
+  @@index([userId,qualified,outcome,lastAt],map:"idx_industry_list")
+  @@map("industry_profiles")
+}
+
+// Kept separately from replaceable mail snapshots. A deleted dossier is never recreated by a rerun.
+model IndustryCustomerLink {
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  profileKey String @map("profile_key") @db.Char(64)
+  customerId BigInt @map("customer_id") @db.UnsignedBigInt
+  method String @db.VarChar(16)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  @@id([userId,profileKey])
+  @@index([customerId],map:"idx_industry_customer_link")
+  @@map("industry_customer_links")
+}
+
+// Local adjudications survive recomputation of the historical mailbox snapshot.
+model IndustrySupplement {
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  profileKey String @map("profile_key") @db.Char(64)
+  decision Json
+  @@id([userId,profileKey])
+  @@map("industry_supplements")
+}
+
+// Provenance association, independent of website qualification, ownership and conversion receipts.
+model CustomerLeadEvidence {
+  leadId BigInt @id @map("lead_id") @db.UnsignedBigInt
+  customerId BigInt @map("customer_id") @db.UnsignedBigInt
+  @@index([customerId],map:"idx_customer_lead_evidence")
+  @@map("customer_lead_evidence")
+}
+model CustomerAlias {
+  formerId BigInt @id @map("former_id") @db.UnsignedBigInt
+  customerId BigInt @map("customer_id") @db.UnsignedBigInt
+  @@index([customerId],map:"idx_customer_alias")
+  @@map("customer_aliases")
+}
+
+/// Rebuildable classification, independent of human read flags and lead ownership.
+model MailTriage {
+  messageId BigInt @id @map("message_id") @db.UnsignedBigInt
+  accountId BigInt @map("account_id") @db.UnsignedBigInt
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  generation Int @db.UnsignedInt
+  kind String @db.VarChar(16)
+  peer String @db.VarChar(255)
+  formKey String? @map("form_key") @db.Char(64)
+  threadKey String @map("thread_key") @db.Char(64)
+  occurredAt DateTime @map("occurred_at") @db.DateTime(3)
+  reason String @db.VarChar(100)
+  @@index([userId,accountId,generation,kind],map:"idx_triage_box")
+  @@map("mail_triage")
+}
+
+model MailReplyReceipt {
+  messageId BigInt @id @map("message_id") @db.UnsignedBigInt
+  archiveId BigInt @map("archive_id") @db.UnsignedBigInt
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  sourceBox BigInt @map("source_box") @db.UnsignedBigInt
+  sourceGeneration Int @map("source_generation") @db.UnsignedInt
+  reason String @db.VarChar(100)
+  @@map("mail_reply_receipts")
+}
+
+model MailProjectWork {
+  messageId BigInt @id @map("message_id") @db.UnsignedBigInt
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  accountId BigInt @map("account_id") @db.UnsignedBigInt
+  generation Int @db.UnsignedInt
+  projectKey String @map("project_key") @db.Char(64)
+  leadId BigInt? @map("lead_id") @db.UnsignedBigInt
+  customerId BigInt? @map("customer_id") @db.UnsignedBigInt
+  peer String @db.VarChar(255)
+  title String @db.VarChar(255)
+  instruction String @db.VarChar(1200)
+  verified Boolean @default(false)
+  @@index([userId,projectKey],map:"idx_mail_work_project")
+  @@index([leadId],map:"idx_mail_work_lead")
+  @@map("mail_project_work")
+}
+
+model FollowupDisposition {
+  ownerId     BigInt   @map("owner_id") @db.UnsignedBigInt
+  inquiryHash String   @map("inquiry_hash") @db.Char(64)
+  inquiryKey  String   @map("inquiry_key") @db.Text
+  inquiryDay  DateTime @map("inquiry_day") @db.Date
+  action      String   @db.VarChar(24)
+  note        String   @db.VarChar(500)
+  revision    Int      @db.UnsignedInt
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@id([ownerId, inquiryHash])
+  @@map("followup_dispositions")
+}
+
+// AI verdicts on new mail that the keyword rules did not recognise as an inquiry.
+// Manual reviews (reviewed-inquiries.json) always win over these rows.
+model InquiryAiDecision {
+  id            BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  userId        BigInt   @map("user_id") @db.UnsignedBigInt
+  accountId     BigInt   @map("account_id") @db.UnsignedBigInt
+  src           String   @db.VarChar(16)
+  sourceId      BigInt   @map("source_id") @db.UnsignedBigInt
+  mkey          String   @db.Char(64)
+  peer          String   @db.VarChar(255)
+  seal          String   @db.Char(64)
+  occurredAt    DateTime @map("occurred_at") @db.DateTime(3)
+  verdict       String   @db.VarChar(16)
+  confidence    Decimal  @db.Decimal(4, 3)
+  reason        String   @db.VarChar(255)
+  title         String?  @db.VarChar(160)
+  need          String?  @db.VarChar(255)
+  nextStep      String?  @map("next_step") @db.VarChar(255)
+  company       String?  @db.VarChar(255)
+  country       String?  @db.VarChar(64)
+  product       String?  @db.VarChar(255)
+  quantity      String?  @db.VarChar(64)
+  model         String   @db.VarChar(64)
+  promptVersion String   @map("prompt_version") @db.VarChar(32)
+  inputTokens   Int      @default(0) @map("input_tokens") @db.UnsignedInt
+  outputTokens  Int      @default(0) @map("output_tokens") @db.UnsignedInt
+  createdAt     DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([userId, seal, promptVersion], map: "uniq_inquiry_ai_seal")
+  @@index([userId, verdict, occurredAt], map: "idx_inquiry_ai_verdict")
+  @@map("inquiry_ai_decisions")
+}
+
+model InquiryAiQueue {
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  promptVersion String @map("prompt_version") @db.VarChar(32)
+  seal String @db.Char(64)
+  mkey String @db.Char(64)
+  accountId BigInt @map("account_id") @db.UnsignedBigInt
+  generation Int @db.UnsignedInt
+  source String @db.VarChar(16)
+  sourceId BigInt @map("source_id") @db.UnsignedBigInt
+  occurredAt DateTime @map("occurred_at") @db.DateTime(3)
+  attempts Int @default(0) @db.UnsignedTinyInt
+  lastAttemptAt DateTime? @map("last_attempt_at") @db.DateTime(3)
+  failure String? @db.VarChar(24)
+  @@id([userId, promptVersion, seal])
+  @@index([userId, occurredAt, sourceId], map:"idx_inquiry_queue_time")
+  @@map("inquiry_ai_queue")
+}
+
+model OperatorForwardCursor {
+  accountId      BigInt   @map("account_id") @db.UnsignedBigInt
+  generation     Int      @db.UnsignedInt
+  activatedAt    DateTime @map("activated_at") @db.DateTime(3)
+  afterArchiveId BigInt   @default(0) @map("after_archive_id") @db.UnsignedBigInt
+
+  @@id([accountId, generation])
+  @@map("operator_forward_cursors")
+}
+
+model OperatorForwardReceipt {
+  archiveId       BigInt   @id @map("archive_id") @db.UnsignedBigInt
+  userId          BigInt   @map("user_id") @db.UnsignedBigInt
+  accountId       BigInt   @map("account_id") @db.UnsignedBigInt
+  generation      Int      @db.UnsignedInt
+  taskId          BigInt?  @map("task_id") @db.UnsignedBigInt
+  customerId      BigInt?  @map("customer_id") @db.UnsignedBigInt
+  matterId        BigInt?  @map("matter_id") @db.UnsignedBigInt
+  requestHref     String?  @map("request_href") @db.VarChar(256)
+  primaryUserId   BigInt?  @map("primary_user_id") @db.UnsignedBigInt
+  notifiedUserIds Json     @map("notified_user_ids")
+  occurredAt      DateTime @map("occurred_at") @db.DateTime(3)
+  status          String   @db.VarChar(24)
+  retryAt         DateTime? @map("retry_at") @db.DateTime(3)
+  retryCount      Int      @default(0) @map("retry_count") @db.UnsignedTinyInt
+  forwardDigest   String?  @map("forward_digest") @db.Char(64)
+
+  @@index([accountId, generation, retryAt, archiveId], map: "idx_operator_forward_retry")
+  @@index([userId, occurredAt, archiveId], map: "idx_operator_forward_owner")
+  @@index([taskId], map: "idx_operator_forward_task")
+  @@index([customerId, occurredAt], map: "idx_operator_forward_customer")
+  @@index([matterId], map: "idx_operator_forward_matter")
+  @@map("operator_forward_receipts")
+}
+
+model SalesDeparture {
+  userId      BigInt   @id @map("user_id") @db.UnsignedBigInt
+  effectiveAt DateTime @map("effective_at") @db.DateTime(3)
+  recordedBy  BigInt   @map("recorded_by") @db.UnsignedBigInt
+  recordedAt  DateTime @default(now()) @map("recorded_at") @db.DateTime(3)
+  customers   SalesDepartureCustomer[]
+
+  @@map("sales_departures")
+}
+
+model SalesDepartureCustomer {
+  userId     BigInt @map("user_id") @db.UnsignedBigInt
+  customerId BigInt @map("customer_id") @db.UnsignedBigInt
+  departure  SalesDeparture @relation(fields: [userId], references: [userId], onDelete: Restrict, map: "fk_departure_customer_scope")
+
+  @@id([userId, customerId])
+  @@map("sales_departure_customers")
+}
+
+/// Only explicit human handoffs create receipts. The customer remains the authority for access.
+model DossierHandoff {
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  operationKey String @unique @map("operation_key") @db.Char(36)
+  sourceUserId BigInt @map("source_user_id") @db.UnsignedBigInt
+  dossierId String @map("dossier_id") @db.VarChar(64)
+  identityStamp String @map("identity_stamp") @db.Char(64)
+  customerId BigInt @map("customer_id") @db.UnsignedBigInt
+  previousOwnerId BigInt? @map("previous_owner_id") @db.UnsignedBigInt
+  ownerId BigInt @map("owner_id") @db.UnsignedBigInt
+  createdCustomer Boolean @map("created_customer")
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.DateTime(3)
+  acceptedAt DateTime? @map("accepted_at") @db.DateTime(3)
+  supersededAt DateTime? @map("superseded_at") @db.DateTime(3)
+  @@index([sourceUserId, dossierId, id], map: "idx_handoff_dossier")
+  @@index([ownerId, supersededAt, acceptedAt], map: "idx_handoff_inbox")
+  @@index([customerId, supersededAt], map: "idx_handoff_customer")
+  @@map("dossier_handoffs")
+}
